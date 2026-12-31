@@ -38,6 +38,7 @@ lens.pF.uniforms.look.value.set(1.2,0,1.1);root.traverse(o=>{if(o.isMesh)for(con
 const mats=new Map();root.traverse(o=>{if(o.isMesh)for(const q of[].concat(o.material))if(q&&q.name&&q.userData.u)mats.set(q.name.split('{')[0]+'#'+q.uuid,q)});const dim=new Map([...mats.values()].map(q=>[q,{v:1,to:1,s:0}]));
 /* rings: a pattern cut into one piece can be picked out by how far it is from the centre */
 const RING={'dial:sec':[-1,3.5,-7],'dial:guilloche':[0,9.36],'dial:track':[13.55,14.75]},ring={v:0,to:0,s:0},hov={v:0,to:0,s:0},dialM=[...mats].filter(([n])=>/^(dial|dark)\|dial/.test(n)).map(x=>x[1]);
+const away=[...mats].filter(([n])=>/\|(case|dial|plate)\b/.test(n)).map(x=>x[1]),gone1=()=>away.reduce((a,q)=>Math.max(a,dim.get(q).v),0);
 let hot=null;function light(k){if(k===hot)return;hot=k;const want=k&&KEY[k]&&KEY[k].split(' ').map(s=>s.split('|'));for(const[n,q]of mats){const[a,b]=n.split('#')[0].split('|');dim.get(q).to=!want||want.some(([x,y])=>(x==='*'||x===a)&&(y==='*'||y===b))?1:0}
   hov.to=want?1:0;ring.to=RING[k]?1:0;if(RING[k])for(const m of dialM){m.userData.u.uRing.value.x=RING[k][0]||-1;m.userData.u.uRing.value.y=RING[k][1];m.userData.u.uRc.value.y=RING[k][2]||0}wake()}
 /* everything fades on one critically damped spring: it eases in, keeps its momentum if you change your mind, and all parts arrive together */
@@ -74,7 +75,7 @@ function clock(){const ph=TAU*M.sim,n=Math.floor(ph/Math.PI+.5),x=ph-n*Math.PI,A
 /* a layer that isn't in the next arrangement lifts out of the picture, the outermost first; one that is needed comes in from where it left */
 function travel(A,B,k,H){for(let i=0;i<LL.length;i++){const n=LL[i],g=LY[n],a=A.set.has(n),b=B.set.has(n),dir=i<6?1:-1;g.visible=a||b;if(!g.visible)continue;
   const za=A.n==='layers'&&X[n]?X[n]*gone(n,M.ex):0,zb=B.n==='layers'&&X[n]?X[n]*gone(n,M.ex):0;let z=lp(za,zb,ss(k)),s=0;if(M.open&&A.n==='hero')z+=(X[n]||0)*M.open*2.1*(1-k);
-  if(a&&!b&&A.n==='layers'){/* parts that are finished with sink into the ground where they hang, and nothing flies past */z=za;g.visible=k<.15}else if(a!==b){const rank=dir>0?i/6:(LL.length-1-i)/9,u=a?k:1-k,t=cl((u*1.45-rank*.45));s=t*t*(1.6-.6*t);if(n!=='strap')z=(a?za:zb)+dir*s*(H*1.25+16);if(t>=.999)g.visible=false}
+  if(a&&!b&&A.n==='layers'){/* parts that are finished with sink into the ground where they hang, and nothing flies past */z=za;g.visible=k<.12||k<.5&&gone1()>.03}else if(a!==b){const rank=dir>0?i/6:(LL.length-1-i)/9,u=a?k:1-k,t=cl((u*1.45-rank*.45));s=t*t*(1.6-.6*t);if(n!=='strap')z=(a?za:zb)+dir*s*(H*1.25+16);if(t>=.999)g.visible=false}
   if(n==='strap'){g.children.forEach(c=>{if(M.open&&A.n==='hero')s=Math.max(s,M.open*(1-k)*1.4);if(c.isInstancedMesh){c.visible=s<.01;return}c.position.y=(c===g.children[0]?1:-1)*s*80})}
   g.position.set(0,0,z)}}
 
@@ -105,19 +106,19 @@ function draw(dt,still=false){if(stale)fitCanvas();tick++;const n=SH.length-1,sp
   R.shadowMap.needsUpdate=!still||tick%3===0;
   if(still){const i=lens.n%16+1;cam.setViewOffset(W,H,ox+(hal(i,2)-.5)*W/cw,oy+(hal(i,3)-.5)*H/ch,W,H);cam.updateProjectionMatrix()}
   lens.render(scene,cam,{still,run:M.run,hov:cl(hov.v),mir:lp(A.mir,B.mir,e),rad:2.6*cl(Hh/22,1,2.4),foc:fz,ap:ap*1000/ch,ex:1.2,tm:0,light:1,side:V4});if(still){cam.setViewOffset(W,H,ox,oy,W,H);cam.updateProjectionMatrix()}}
-let px=0,pw=0,last=0,shown=0,raf=0,on=false,acc=0,cnt=0,cb=null,goal=0;
+let sv=0,pk='',calm=0,px=0,pw=0,last=0,shown=0,raf=0,on=false,acc=0,cnt=0,cb=null,goal=0;
 /* where the browser can time the graphics card, use the spare time for a sharper picture; otherwise only step down when frames run late */
 const gl=R.getContext(),tq=gl.getExtension('EXT_disjoint_timer_query_webgl2');let tqs=null,gpu=[],hold=0;
 function timed(f){if(!tq||tqs||hold-->0)return f();const Q=gl.createQuery();gl.beginQuery(tq.TIME_ELAPSED_EXT,Q);f();gl.endQuery(tq.TIME_ELAPSED_EXT);tqs=Q}
-function poll(){if(!tqs)return;if(!gl.getQueryParameter(tqs,gl.QUERY_RESULT_AVAILABLE))return;const bad=gl.getParameter(tq.GPU_DISJOINT_EXT),ms=gl.getQueryParameter(tqs,gl.QUERY_RESULT)/1e6;gl.deleteQuery(tqs);tqs=null;hold=5;if(bad||!ms)return;gpu.push(ms);if(gpu.length<14)return;const m=gpu.sort((a,b)=>a-b)[9];gpu=[];if(m>10.5&&q>.28){q=Math.max(.28,q*Math.max(.6,8/m));size(W,H)}else if(m<4.6&&q<1.7&&st.held!==true&&M.sp===goal){q=Math.min(1.7,q*1.25);size(W,H)}}
+function poll(){if(!tqs)return;if(!gl.getQueryParameter(tqs,gl.QUERY_RESULT_AVAILABLE))return;const bad=gl.getParameter(tq.GPU_DISJOINT_EXT),ms=gl.getQueryParameter(tqs,gl.QUERY_RESULT)/1e6;gl.deleteQuery(tqs);tqs=null;hold=5;if(bad||!ms)return;gpu.push(ms);if(gpu.length<14)return;const m=gpu.sort((a,b)=>a-b)[9];gpu=[];if(m>10.5&&q>.28){q=Math.max(.28,q*Math.max(.6,8/m));size(W,H)}else if(m<4.6&&q<1.7&&st.held!==true&&M.sp===goal&&calm>1800){q=Math.min(1.7,q*1.25);size(W,H)}}
 function loop(t){if(!on){raf=0;return}raf=requestAnimationFrame(loop);const raw=Math.max(0,t-last),dt=Math.min(.05,raw/1000);last=t;
   /* the scroll position leads and the watch follows on a short lead; whatever turn you gave it unwinds as you travel on */
-  const was=M.sp;M.sp+=(goal-M.sp)*(1-Math.exp(-dt*8));if(Math.abs(goal-M.sp)<.0003)M.sp=goal;const go=Math.abs(M.sp-was);if(go){const u=Math.exp(-go*5);st.tyaw=Math.round(st.tyaw/TAU)*TAU*(1-u)+st.tyaw*u;st.tpit*=u;st.tpx*=u;st.tpy*=u;st.tzoom=1+(st.tzoom-1)*u;if(go>.002)st.vy=0}
+  const was=M.sp;{const w=5.6,n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;for(let i=0;i<n;i++){sv+=(w*w*(goal-M.sp)-2*w*sv)*h;M.sp+=sv*h}if(Math.abs(goal-M.sp)<.0008&&Math.abs(sv)<.01){M.sp=goal;sv=0}}const go=Math.abs(M.sp-was);if(go){const u=Math.exp(-go*5);st.tyaw=Math.round(st.tyaw/TAU)*TAU*(1-u)+st.tyaw*u;st.tpit*=u;st.tpx*=u;st.tpy*=u;st.tzoom=1+(st.tzoom-1)*u;if(go>.002)st.vy=0}
   const k=1-Math.exp(-dt*14);if(!st.held){st.tyaw+=st.vy*dt;st.vy*=Math.exp(-dt*3.2);if(Math.abs(st.vy)<.002)st.vy=0}
   let mv=go;for(const[a,b]of[['yaw','tyaw'],['pit','tpit'],['zoom','tzoom'],['px','tpx'],['py','tpy']]){const d=st[b]-st[a];mv+=Math.abs(d);st[a]+=d*k}
   if(M.run){M.sim+=dt*.625*M.rate;M.rot=Math.sin(t*.00042)*.9}
   let fade=hov.v!==hov.to||hov.s||ring.v!==ring.to;if(!fade)for(const d of dim.values())if(d.v!==d.to||d.s){fade=true;break}
-  if(!(M.run||mv>1e-4||fade||t-awake<400))return;const still=mv<1e-4&&!fade&&!st.held&&M.ex===px&&M.wind===pw;px=M.ex;pw=M.wind;/* nothing but the clockwork is moving: 60 pictures a second are plenty, whatever the screen can do */if(still&&t-shown<12.5)return;shown=t;poll();timed(()=>draw(dt,still));cb&&cb();if(raw<200){acc+=raw;if(++cnt===40){const ms=acc/40;acc=cnt=0;if(ms>(tq?34:26)&&q>.28){q*=.75;size(W,H)}}}}
+  if(!(M.run||mv>1e-4||fade||t-awake<400))return;const nk=[M.open,M.mx.toFixed(3),M.my.toFixed(3),M.bg,M.tint,U.uWs.value.x.toFixed(3)].join(),still=mv<1e-4&&!fade&&!st.held&&M.ex===px&&M.wind===pw&&nk===pk;px=M.ex;pw=M.wind;pk=nk;calm=still?calm+raw:0;/* nothing but the clockwork is moving: 60 pictures a second are plenty, whatever the screen can do */if(still&&t-shown<12.5)return;shown=t;poll();timed(()=>draw(dt,still));cb&&cb();if(raw<200){acc+=raw;if(++cnt===40){const ms=acc/40;acc=cnt=0;if(ms>(tq?34:26)&&q>.28){q*=.75;size(W,H)}}}}
 /* everything is made ready before the watch is shown: every shader is compiled in the background and every part sent to the graphics card, so scrolling never has to stop for one */
 async function ready(){size(64,72);fitCanvas();const vis=[];root.traverse(o=>{vis.push([o,o.visible]);o.visible=true});const o0=SH[0];scene.environment=room.light(o0.bs,o0.pool,o0.fl,o0.sr);root.updateMatrixWorld(true);cam.updateMatrixWorld(true);
   R.setRenderTarget(lens.main);const jobs=[R.compileAsync(scene,cam)];
@@ -127,6 +128,6 @@ async function ready(){size(64,72);fitCanvas();const vis=[];root.traverse(o=>{vi
 cv.addEventListener('webglcontextrestored',()=>{lit=-1;wake()});
 say(.65);await rest();await ready();say(1);
 const blued=[...mats].filter(([n])=>/^blue\|(hands|numerals)/.test(n)).map(x=>x[1]);
-return{room,R,scene,light,U,/* the colour of the hands and numerals, as light reflected */heat(c){for(const q of blued)q.color.setRGB(...c);wake()},size,draw,st,M,lens,wake,SH,to(p,now){goal=p;if(now)M.sp=p;wake()},home(){st.tyaw=Math.round(st.yaw/TAU)*TAU;st.tpit=0;st.tzoom=1;st.vy=st.tpx=st.tpy=0;wake()},
+return{room,R,scene,light,U,/* the colour of the hands and numerals, as light reflected */heat(c){for(const q of blued)q.color.setRGB(...c);wake()},size,draw,st,M,lens,wake,SH,to(p,now){goal=p;if(now){M.sp=p;sv=0}wake()},home(){st.tyaw=Math.round(st.yaw/TAU)*TAU;st.tpit=0;st.tzoom=1;st.vy=st.tpx=st.tpy=0;wake()},
   start(f){cb=f;on=true;if(!raf){last=performance.now();raf=requestAnimationFrame(loop)}},stop(){on=false},
   at(n,t){const p=P3[n]&&P3[n][t];if(!p)return null;v.set(...p[1]);if(p[0]==='rotor')v.applyAxisAngle(cam.up,M.rot);v.add(LY[p[0]].position);root.localToWorld(v);v.project(cam);return[(v.x+1)/2,(1-v.y)/2]}}}

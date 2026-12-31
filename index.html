@@ -16,12 +16,12 @@
 <style>
 /* One family, Archivo, set wide for headings. The ground is the temper colour of steel at the temperature the page is at; script sets --bg and --ink. */
 @font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-:root{--bg:#15181f;--ink:#f0ebe1;--on:#161a22;--pad:clamp(20px,3vw,56px)}
+:root{--bg:#15181f;--ink:#f0ebe1;--on:#161a22;--pad:max(20px,3vw)}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg);-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--ink);background:var(--bg);font:400 17px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;transition:color .35s}
 h1,h2{margin:0;font-weight:640;font-stretch:120%;letter-spacing:-.025em;line-height:1.02;text-wrap:balance}
-h1{font-size:clamp(28px,3.1vw,50px)}h2{font-size:clamp(32px,4.3vw,68px)}
+h1{font-size:max(28px,min(3.1vw,6vh))}h2{font-size:clamp(32px,4.3vw,68px)}
 p{margin:0;max-width:44ch;text-wrap:pretty}
 a{color:inherit}button,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid currentColor;outline-offset:4px}
@@ -37,6 +37,7 @@ a{color:inherit}button,input{font:inherit;color:inherit}
 .live #heat,.flat #heat{opacity:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>@media (min-width:701px) and (max-width:1100px){#reserve .in{column-gap:20%}#form .btn{padding:0 12px;font-size:16px}#form input{padding:0 12px;font-size:16px}#reserve footer p{max-width:36%}}</style>
 </head>
 <body>
 <canvas id="word" aria-hidden="true"></canvas>
@@ -45,10 +46,10 @@ a{color:inherit}button,input{font:inherit;color:inherit}
 <div id="heat" aria-hidden="true">20°</div>
 
 <style>
-nav{position:fixed;z-index:10;inset:0 0 auto;display:flex;align-items:center;gap:26px;padding:14px var(--pad);pointer-events:none;font-weight:640;font-stretch:110%;font-size:16px}
+nav{position:fixed;z-index:10;inset:0 0 auto;display:flex;align-items:center;gap:26px;padding:14px var(--pad);pointer-events:none;font-weight:640;font-stretch:110%;font-size:max(16px,.95vw)}
 nav>*{pointer-events:auto}
 nav a,nav button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;text-decoration:none;background:none;border:0;padding:0;cursor:pointer}
-.end #logo{color:#f0ebe1!important}#logo{margin-right:auto;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}#logo svg{height:22px;width:auto}
+.end #logo{color:#f0ebe1!important}#logo{margin-right:auto;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}#logo svg{height:max(22px,1.3vw);width:auto}
 .past #logo{opacity:1;visibility:visible;transition:opacity .3s}
 #snd .on,#snd[aria-pressed=true] .off{display:none}#snd[aria-pressed=true] .on{display:inline}
 .end nav{color:#f0ebe1}
@@ -67,7 +68,7 @@ main{position:relative;z-index:3;pointer-events:none}
 .in a,.in button,.in input,.in label,.in form{pointer-events:auto}
 #top{min-height:100vh;min-height:100svh}
 #top .in{flex-direction:row;align-items:flex-end;justify-content:space-between;gap:24px;padding-left:27.5%}
-.btn{white-space:nowrap;min-height:60px;padding:0 34px;font-size:18px}
+.btn{white-space:nowrap;min-height:max(60px,3.4vw);padding:0 max(34px,1.9vw);font-size:max(18px,1.05vw)}
 @media (max-aspect-ratio:21/20){#top .in{flex-direction:column;align-items:flex-start;justify-content:flex-end;padding-left:var(--pad)}}
 </style>
 <main>
@@ -107,8 +108,9 @@ input[type=range]::-moz-range-thumb{width:20px;height:44px;background:var(--ink)
 </div></section>
 
 <style>
-#reserve{min-height:105vh;min-height:105svh}
-#reserve .in{position:sticky;top:0;flex-direction:row;align-items:flex-end;justify-content:space-between;gap:24%}
+#reserve{min-height:120vh;min-height:120svh}
+#reserve .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24%;row-gap:clamp(18px,3vh,34px);align-content:end;padding-bottom:18px}
+footer{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 32px;font-size:max(14px,.75vw)}footer p{max-width:none}
 fieldset{border:0;margin:0;padding:0;flex:1}
 .sw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .sw label{position:relative;cursor:pointer;display:block}
@@ -119,23 +121,17 @@ fieldset{border:0;margin:0;padding:0;flex:1}
 #form{flex:1;position:relative;display:flex;box-shadow:inset 0 0 0 2px var(--ink)}
 #form input{flex:1;height:76px;font-size:18px;font-weight:560;border:0;background:none;padding:0 20px;border-radius:0;outline-offset:-6px}#form input::placeholder{color:inherit;opacity:.85}
 #form .btn{min-height:76px}
-#said{position:absolute;left:0;right:0;bottom:calc(100% + 12px);font-weight:600;background:var(--bg)}
-@media (max-aspect-ratio:21/20){#reserve .in{flex-direction:column;align-items:stretch;justify-content:flex-end;gap:26px}fieldset,#form{flex:none}#said{position:static;order:3}#form{flex-wrap:wrap}#form input,#form .btn{flex:1 0 100%}#said:not(:empty){width:100%;padding-top:12px}.sw i,#form input,#form .btn{height:64px;min-height:64px}}
+#said{position:absolute;left:0;right:0;bottom:calc(100% + 12px);font-weight:600;font-size:max(16px,.95vw)}#said:not(:empty){padding:6px 10px;margin-left:-10px;background:var(--bg);right:auto}
+@media (max-aspect-ratio:21/20){#reserve .in{grid-template-columns:minmax(0,1fr);row-gap:18px;padding-bottom:14px}footer{font-size:13px}fieldset,#form{flex:none}#said{position:static;order:3}#form{flex-wrap:wrap}#form input,#form .btn{flex:1 0 100%}#said:not(:empty){width:100%;padding-top:12px}.sw i,#form input,#form .btn{height:64px;min-height:64px}}
 </style>
 <section class="s" id="reserve" data-shot="final"><div class="in">
  <h2 class="vh">Choose your colour</h2>
  <fieldset><legend class="vh">Colour of the hands and numerals</legend><div class="sw" id="sw"></div></fieldset>
  <form id="form" novalidate><input id="em" name="email" type="email" autocomplete="email" placeholder="Your email" aria-label="Your email"><button class="btn" type="submit">Reserve, €9,800</button><div id="said" role="status"></div></form>
+ <footer><p>OXYD is a design concept. The price is a sample and nothing is for sale.</p><p>3D watch adapted from “Anatomy of a watch” by Anthony Morris &amp; Claude</p></footer>
 </div></section>
 </main>
 
-<style>
-#spec{position:relative;z-index:5;color:var(--ink)}
-footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 32px;padding:0 var(--pad) 22px;font-size:14px}footer p{max-width:none}
-</style>
-<section id="spec">
- <footer><p>OXYD is a design concept. The price is a sample and nothing is for sale.</p><p>3D watch adapted from “Anatomy of a watch” by Anthony Morris &amp; Claude</p></footer>
-</section>
 <script type="module" src="site.js"></script>
 </body>
 </html>

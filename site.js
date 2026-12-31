@@ -30,7 +30,7 @@ function duo(){return tall?{D:Math.min(W*.56,H*.27),y:H*.4}:{D:Math.min(W*.21,H*
 
 /* ---------- the lettering: X, Y and D are drawn, the watch is the O ---------- */
 const word=$('#word'),g=word.getContext('2d');let dirty=false;
-function letters(m,t){dirty=true;const k=Math.min(devicePixelRatio||1,1.6,2200/W);const w=Math.round(W*k),h=Math.round(H*k);if(word.width!==w||word.height!==h){word.width=w;word.height=h}else g.clearRect(0,0,w,h);
+function letters(m,t){dirty=true;const k=Math.min(devicePixelRatio||1,1.6,2200/W);const w=Math.round(W*k),h=Math.round(H*k);if(word.width!==w||word.height!==h){word.width=w;word.height=h}else{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h)}
   g.setTransform(k,0,0,k,0,0);g.strokeStyle=g.fillStyle=IVORY;
   if(m==='name'){const p=plan(),D=p.D,q=D*.06,s=D*.235,cut=(x,y,w,f)=>{g.save();g.beginPath();g.rect(x,y,w,D);g.clip();g.translate(x,y);g.lineWidth=s;f();g.restore()};
     const X=(x,y)=>cut(x,y,D*.98,()=>{const w=D*.98,i=s*.68;g.beginPath();g.moveTo(i-D*.1,-D*.13);g.lineTo(w-i+D*.1,D*1.13);g.moveTo(w-i+D*.1,-D*.13);g.lineTo(i-D*.1,D*1.13);g.stroke()});
@@ -48,19 +48,18 @@ function set(t,x,y,w,h,ref,dry){const cap=.686;let best=null;for(const s of WD){
   let H1=h,sx=cl(best.sx,.86,1.16);if(best.sx<.86)H1=h*best.sx/.86;if(dry)return H1;const z=H1/cap;g.save();g.font=`800 ${z}px Archivo`;g.fontStretch=best.s;const q=g.measureText(t);if(ref){const c0=g.measureText('0').width,cw=[...t].map(c=>/\d/.test(c)?c0:g.measureText(c).width),tot=cw.reduce((a,b)=>a+b,0);g.translate(x,y+(h-H1)/2+H1);g.scale(sx,1);g.textBaseline='alphabetic';g.textAlign='center';let u=w/sx-tot;[...t].forEach((c,i)=>{g.fillText(c,u+cw[i]/2,0);u+=cw[i]});g.restore();return}g.translate(x,y+(h-H1)/2+H1);g.scale(sx,1);g.textBaseline='alphabetic';g.textAlign='left';const span=w/sx,ink=q.actualBoundingBoxRight+q.actualBoundingBoxLeft;g.fillText(t,q.actualBoundingBoxLeft+(ref?span-ink:(span-ink)/2),0);g.restore()}
 
 /* ---------- where the reader is ---------- */
-let L3=null,sp=0,ex=0,heatK=0,wander=null,temper=295,rect=[];
-const ez=t=>ss(cl((t-.12)/.76));
-function where(){rect=secs.map(s=>s.getBoundingClientRect());let p=0;for(let i=1;i<rect.length;i++){const m=cl((H-rect[i].top)/H);if(m>0)p=i-1+ez(m)}
+let L3=null,sp=0,ex=0,heatK=0,wander=null,temper=295,rect=[],here=0;
+function where(){rect=secs.map(s=>s.getBoundingClientRect());let p=0;for(let i=1;i<rect.length;i++){const m=cl((H-rect[i].top)/H);if(m>(here>=i?.42:.5))p=i}here=p;
   /* the stack comes apart while its section is held */
-  const a=rect[IX.layers];ex=cl((H*.45-a.top)/(H*1.0));const f=rect[IX.heat];heatK=cl((H*.0-f.top)/(f.height-H*1.3));return p}
+  const a=rect[IX.layers];ex=cl((H*.4-a.top)/(H*1.0));const f=rect[IX.heat];heatK=cl((-H*.05-f.top)/(f.height-H*1.55));return p}
 const heatNow=()=>wander??lp(20,295,heatK**.55);
 const mix=(a,b,k)=>{const A=hex(a),B=hex(b);return toHex(A.map((v,i)=>lp(v,B[i],k)))};
 /* one ground at a time. The next one rises in six bands over the last, so colours never blend into grey */
-const GR=()=>[...GROUND,tone],seg=p=>{const i=Math.min(GROUND.length-1,Math.max(0,Math.floor(p)));return[i,cl(p-i)]},wipe=k=>cl((k-.04)/.6);
-const ground=p=>{const G=GR(),[i,k]=seg(p);return i===0?mix(G[0],G[1],k):i===1?(k>.01?G[2]:G[1]):wipe(k)<1?G[i]:G[i+1]};
+const GR=()=>[...GROUND,tone],seg=p=>{const i=Math.min(GROUND.length-1,Math.max(0,Math.floor(p)));return[i,cl(p-i)]},wipe=k=>cl((k-.06)/.62);
+const ground=p=>{const G=GR(),[i,k]=seg(p);return i===0?mix(G[0],G[1],k):i===1?(k>.02?G[2]:G[1]):wipe(k)<1?G[i]:G[i+1]};
 const shown=(p,at=tall?.42:.93)=>{const G=GR(),[i,k]=seg(p);return i===0?mix(G[0],G[1],k):wipe(k)<at?(i===1?G[1]:G[i]):G[i+1]};
 let bandKey='',logoC='';function bands(p){const lc=lum(hex(shown(p,tall?.2:.5)))>.3?INK:IVORY;if(lc!==logoC){logoC=lc;$('#logo').style.color=lc}if(!L3)return;const G=GR(),[i,k]=seg(p),U=L3.U,c=i<2?BANDS:Array(6).fill(G[i+1]),key=c.join();if(key!==bandKey){bandKey=key;c.forEach((x,n)=>U.uBd.value[n].set(...unfilm(x)));L3.wake()}
-  const w=wipe(k);if(i<2)U.uBv.value.set(p>.02?cl(ex*1.25):0,i?w:0,tall?1:0);else U.uBv.value.set(w<1?w:0,0,tall?1:0)}
+  const w=wipe(k);if(i===0)U.uBv.value.set(0,0,0);else if(i===1)U.uBv.value.set(1,w,tall?1:0);else U.uBv.value.set(w<1?w:0,0,tall?1:0)}
 let tone=TONE[295];
 
 let ink='',wc=unfilm(IVORY),lastBg='',lastW='',lastTop='',lastAir='';
@@ -71,7 +70,7 @@ function paintGround(c,top=c,air=c){const l=lum(hex(top)),dark=l>.3;if((dark?'k'
   if(L3){const i=Math.round(sp),w=i===2?GROUND[0]:i===4?at(heatNow()).hex:IVORY;if(w!==lastW){lastW=w;wc=unfilm(w);L3.wake()}L3.U.uWc.value.setRGB(...wc)}}
 
 /* leaving the exploded view, everything but the barrel and the wheels sinks into the ground */
-function guide(){L3.light(sp>1.03&&sp<1.75?'keep':null)}
+function guide(){L3.light(sp>1.02&&sp<1.75?'keep':null)}
 
 /* ---------- controls ---------- */
 let wind=.17;
@@ -101,10 +100,10 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,Math.max(0,
   const T=heatNow();{const to=TONE[temper];tone=mix(tone,to,1-Math.exp(-dt*7));if(hex(tone).every((v,i)=>Math.abs(v-hex(to)[i])<3))tone=to}{const G=GR(),[i,k]=seg(sp);paintGround(ground(sp),shown(sp),mix(G[i],G[i+1],ss(k)))}bands(sp);L3.heat(at(inFire(sp)?T:temper).metal);
   if(inFire(sp)&&wander==null)deg.value=T;
   M.mx+=(mx-M.mx)*(1-Math.exp(-dt*4));M.my+=(my-M.my)*(1-Math.exp(-dt*4));if(Math.abs(mx-M.mx)+Math.abs(my-M.my)>.002)L3.wake();
-  guide();{const b=rect[IX.barrel],w=lp(.17,1,ss(cl((H*.12-b.top)/(b.height-H))));if(w!==wind){M.wind=wind=w;L3.wake()}}M.rate=rateOf();
+  guide();{const b=rect[IX.barrel],w=lp(.17,1,ss(cl((H*.1-b.top)/(b.height-H*1.3))));if(w!==wind){M.wind=wind=w;L3.wake()}}M.rate=rateOf();
   lettersFor(sp,T);if(M.beat!==beat){beat=M.beat;if(on&&!document.hidden)click(beat&1)}
   edge(sp)}
-const spec=$('#spec'),panes=secs.map(s=>s.querySelector('.in')),pv=[];function edge(p){panes.forEach((e,i)=>{const v=+cl((.26-Math.abs(p-i))/.14).toFixed(2);if(v!==pv[i]){pv[i]=v;e.style.opacity=v;e.style.visibility=v?'visible':'hidden'}});const c=document.body.classList;c.toggle('past',p>.35);}
+const panes=secs.map(s=>s.querySelector('.in')),pv=[];function edge(p){panes.forEach((e,i)=>{const v=+cl((.24-Math.abs(p-i))/.16).toFixed(2);if(v!==pv[i]){pv[i]=v;e.style.opacity=v;e.style.visibility=v?'visible':'hidden'}});const c=document.body.classList;c.toggle('past',p>.35);}
 let key='';
 function lettersFor(p,T){const u=L3&&L3.U,i=Math.round(p),d=Math.abs(p-i),env=cl((.4-d)/.2);let m='name',t='',a=env;
   if(i===1)a=0;else if(i===2){m='hours';t=Math.round(wind*70)+'H'}else if(i===3){m='tick';t='TICK'}else if(i===4){m='num';t=Math.round(T)}else if(i===5){m='tone';t=temper}
